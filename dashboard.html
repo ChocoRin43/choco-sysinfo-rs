@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sysinfo - Server Monitor</title>
+    <link rel="icon" href="./assets/favicon.ico" type="image/x-icon" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function update() {
+            const res = await fetch('/api/metrics');
+            const data = await res.json();
+
+            document.getElementById('time').textContent = data.timestamp;
+            document.getElementById('cpu').textContent = data.cpu_usage.toFixed(1) + '%';
+            document.getElementById('cpu-bar').style.width = data.cpu_usage + '%';
+
+            document.getElementById('ram-used').textContent = formatBytes(data.ram_used);
+            document.getElementById('ram-total').textContent = formatBytes(data.ram_total);
+            document.getElementById('ram-percent').textContent = data.ram_usage.toFixed(1) + '%';
+            document.getElementById('ram-bar').style.width = data.ram_usage + '%';
+
+            document.getElementById('rx').textContent = formatBytes(data.network_rx) + '/s';
+            document.getElementById('tx').textContent = formatBytes(data.network_tx) + '/s';
+            document.getElementById('total-rx').textContent = formatBytes(data.network_total_rx);
+            document.getElementById('total-tx').textContent = formatBytes(data.network_total_tx);
+        }
+
+        window.onload = () => {
+            update();
+            setInterval(update, 1500);
+        };
+    </script>
+</head>
+
+<body class="bg-zinc-950 text-zinc-100">
+    <div class="max-w-5xl mx-auto p-8">
+        <h1 class="text-4xl font-bold text-emerald-500 mb-1">Server Monitor</h1>
+        <p class="text-zinc-500 mb-8">Built with Rust + Axum + Sysinfo</p>
+
+        <div class="text-right mb-4">
+            <span class="text-zinc-500">Waktu Server: </span>
+            <span id="time" class="font-mono text-emerald-400"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- CPU -->
+            <div class="bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <h2 class="text-orange-400 text-2xl font-semibold mb-6">CPU Usage</h2>
+                <div class="flex items-end gap-6">
+                    <div id="cpu" class="text-7xl font-bold text-orange-400">0.0%</div>
+                    <div class="flex-1 bg-zinc-800 h-5 rounded-2xl overflow-hidden">
+                        <div id="cpu-bar"
+                            class="h-full bg-gradient-to-r from-orange-400 to-red-500 w-0 transition-all duration-300">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RAM -->
+            <div class="bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <h2 class="text-blue-400 text-2xl font-semibold mb-6">Memory (RAM)</h2>
+                <div class="space-y-3">
+                    <div class="flex justify-between text-sm">
+                        <span id="ram-used" class="font-mono">0 GB</span>
+                        <span id="ram-percent" class="text-blue-400 font-semibold">0%</span>
+                        <span id="ram-total" class="text-zinc-400 font-mono">0 GB</span>
+                    </div>
+                    <div class="bg-zinc-800 h-5 rounded-2xl overflow-hidden">
+                        <div id="ram-bar"
+                            class="h-full bg-gradient-to-r from-blue-400 to-cyan-400 w-0 transition-all duration-300">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Network -->
+            <div class="bg-zinc-900 rounded-3xl p-8 border border-zinc-800 md:col-span-2">
+                <h2 class="text-purple-400 text-2xl font-semibold mb-6">Network Traffic</h2>
+                <div class="grid grid-cols-2 gap-10">
+                    <div>
+                        <p class="text-emerald-400 text-sm mb-2">↓ DOWNLOAD (RX)</p>
+                        <p id="rx" class="text-5xl font-bold font-mono text-emerald-400">0 B/s</p>
+                        <p class="text-xs text-zinc-500 mt-2">Total: <span id="total-rx" class="font-mono">0 B</span>
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-fuchsia-400 text-sm mb-2">↑ UPLOAD (TX)</p>
+                        <p id="tx" class="text-5xl font-bold font-mono text-fuchsia-400">0 B/s</p>
+                        <p class="text-xs text-zinc-500 mt-2">Total: <span id="total-tx" class="font-mono">0 B</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
